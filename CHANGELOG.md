@@ -1,3 +1,13 @@
+# [BabelPipe 0.14.2](https://github.com/ddwchy/BabelPipe-Releases/releases/tag/v0.14.2)
+
+本版新增 ONScripter 实验性汉化和 RPG Maker MV 单机存档工具。操作前请退出游戏、等待同步结束并备份游戏与存档。
+
+- **ONScripter 汉化**　支持已验证的 ONScripter-insani 松散明文布局，可翻译对白和选项并一键还原。原生 NScripter 仅识别，不写入。封装、受保护或兼容性不明确的脚本不开放部署。
+- **存档工具**　在「快速汉化」中打开。无需下载模型，可为符合条件的 MV 本地普通槽单独或批量备份、检查历史和恢复。当前只支持编辑金币，提交前可预览并自动备份。继续游戏并重新保存后，旧撤销会失效。
+- **适用范围**　两项新功能均为实验性。MZ、云存档、加密和自定义货币系统不在本次编辑范围内。翻译可能保留部分原文。请保留 .babelpipe 和 SaveBackups 目录。
+
+可在软件内检查更新。手动安装请下载 BabelPipe-0.14.2-win-x64.zip，完整解压至新目录，运行 BabelPipe.Host.exe。模型与游戏另备。同版本候选用户请手动安装。需要回退时请先用新版还原新增的汉化部署，再退出新版并启动保留的旧版。
+
 # [BabelPipe 0.14.1](https://github.com/ddwchy/BabelPipe-Releases/releases/tag/v0.14.1)
 
 本版改进 TyranoScript 与 TyranoBuilder 游戏汉化，新增明文归档导入、小气泡适配和图片文件翻译。建议先备份游戏与存档，退出游戏后再部署或还原，保留 .babelpipe 目录。

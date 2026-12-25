@@ -17,9 +17,12 @@
 
 | 方式 | 常见引擎 |
 | --- | --- |
-| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4，以及实验性的 TyranoScript 和 TyranoBuilder 明文游戏 |
+| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4，以及实验性的 TyranoScript、TyranoBuilder 和部分 ONScripter 明文游戏 |
+| 单机存档工具（实验性） | RPG Maker MV 标准本地存档备份、金币编辑、撤销与恢复，无需模型 |
 | 实时翻译 | 部分 Unity、Ren’Py 游戏 |
 | 辅助翻译 | 截图识别、图片文件翻译、剪贴板和手动输入 |
+
+ONScripter 仅开放已验证的松散明文布局，原生 NScripter 只读。请先退出游戏、备份存档并等待同步完成。
 
 在「快速汉化 → 归档与图片翻译」里，可以为可信且获授权的 Tyrano 明文游戏创建独立网页副本。副本支持小气泡排版适配，使用独立浏览器存档，不迁移原存档。网页脚本可能联网，依赖原生组件的游戏可能无法运行。
 
