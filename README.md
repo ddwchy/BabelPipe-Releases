@@ -17,9 +17,11 @@
 
 | 方式 | 常见引擎 |
 | --- | --- |
-| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4 |
+| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4，以及实验性的 TyranoScript 和 TyranoBuilder 明文游戏 |
 | 实时翻译 | 部分 Unity、Ren’Py 游戏 |
-| 辅助翻译 | 截图识别、剪贴板和手动输入 |
+| 辅助翻译 | 截图识别、图片文件翻译、剪贴板和手动输入 |
+
+在「快速汉化 → 归档与图片翻译」里，可以为可信且获授权的 Tyrano 明文游戏创建独立网页副本。副本支持小气泡排版适配，使用独立浏览器存档，不迁移原存档。网页脚本可能联网，依赖原生组件的游戏可能无法运行。
 
 具体支持取决于封包、字体和脚本。2000／2003 请通过 BabelPipe 启动 EasyRPG Player 查看译文。遇到不支持的游戏，可尝试截图翻译。
 
