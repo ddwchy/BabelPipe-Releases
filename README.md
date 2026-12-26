@@ -17,12 +17,14 @@
 
 | 方式 | 常见引擎 |
 | --- | --- |
-| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4，以及实验性的 TyranoScript、TyranoBuilder 和部分 ONScripter 明文游戏 |
-| 单机存档工具（实验性） | RPG Maker MV 标准本地存档备份、金币编辑、撤销与恢复，无需模型 |
+| 离线汉化 | RPG Maker 2000、2003、XP、VX、VX Ace、MV、MZ，部分 Wolf RPG 3.x、KiriKiri、Godot 4，以及实验性的 TyranoScript、TyranoBuilder、部分 ONScripter 明文游戏和 LiveMaker 3 未保护布局 |
+| 游戏修改器（实验性） | RPG Maker MV 标准本地普通槽备份、编辑、撤销与恢复，兼容项目可启用游戏内 F6 面板，无需模型 |
 | 实时翻译 | 部分 Unity、Ren’Py 游戏 |
 | 辅助翻译 | 截图识别、图片文件翻译、剪贴板和手动输入 |
 
-ONScripter 仅开放已验证的松散明文布局，原生 NScripter 只读。请先退出游戏、备份存档并等待同步完成。
+在「游戏修改器」中可调整金币、已持有的普通物品、背包武器和防具、队员等级或经验及永久属性加成。可用类别依项目而定。请先备份存档、退出游戏并暂停云同步。首次启用或移除「游戏内修改 · F6」也需要退出游戏。启用后在可自由行动的地图上按 F6，确认后立即生效。Esc 返回游戏，建议另存新槽。游戏自身的自动保存仍可能记录调整。请在更新游戏前移除插件。
+
+LiveMaker 仅支持部分未保护的 LiveMaker 3 项目，请从 BabelPipe 启动游戏加载中文字体。ONScripter 仅开放已验证的松散明文布局，原生 NScripter 只读。请先退出游戏、备份存档并等待同步完成。
 
 在「快速汉化 → 归档与图片翻译」里，可以为可信且获授权的 Tyrano 明文游戏创建独立网页副本。副本支持小气泡排版适配，使用独立浏览器存档，不迁移原存档。网页脚本可能联网，依赖原生组件的游戏可能无法运行。
 
