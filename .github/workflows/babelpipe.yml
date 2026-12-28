@@ -4,9 +4,9 @@ on:
   schedule:
     # Beijing 07:45 warmup, 08:00 and 08:37 retries. Absolute dates checked below.
     - cron: '45 23 28,31 12 *'
-    - cron: '45 23 3,6,9 1 *'
+    - cron: '45 23 3,6,9,12 1 *'
     - cron: '0,37 0 29 12 *'
-    - cron: '0,37 0 1,4,7,10 1 *'
+    - cron: '0,37 0 1,4,7,10,13 1 *'
 permissions:
   contents: write
 concurrency:
@@ -70,6 +70,15 @@ jobs:
                 "BabelPipe-0.18.0-win-x64.zip": "sha256:6e26cd6ec15545765877e5c0c988dc2a378751455655d2fd2b98e5d20c88d409",
                 "update.json": "sha256:8ad43ce1e487b168671ca7099149d7ac7e6951669ce4716ad974ffd25bfba6aa",
                 "update.json.sig": "sha256:9ab847132d6cd99c6de93326d3bf8195797b0369ad1e033b80993ca74493ddf6"
+              }
+            },
+            {
+              "v": "0.19.0",
+              "at": "2027-01-13T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.19.0-win-x64.zip": "sha256:aa61a3dd87f2b17f5397e130dba7e6dff0ee29912fdaeaf870c38f4a73db151b",
+                "update.json": "sha256:2baee09119f345306839397b3c695603be692c1cae51925650bc91fe77873a3d",
+                "update.json.sig": "sha256:40b18262ef8512582b50a0360d72f604f1bf753a9731a7dd411cc8440f5bb604"
               }
             }
           ]
