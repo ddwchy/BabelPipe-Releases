@@ -1,0 +1,148 @@
+name: BabelPipe scheduled releases
+on:
+  workflow_dispatch:
+  schedule:
+    # Beijing 07:45 warmup, 08:00 and 08:37 retries. Absolute dates checked below.
+    - cron: '45 23 28,31 12 *'
+    - cron: '45 23 3,6,9 1 *'
+    - cron: '0,37 0 29 12 *'
+    - cron: '0,37 0 1,4,7,10 1 *'
+permissions:
+  contents: write
+concurrency:
+  group: babelpipe-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ddwchy/BabelPipe-Releases' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check exact assets and release only the scheduled draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict')
+          const crypto = require('node:crypto')
+          const {setTimeout: wait} = require('node:timers/promises')
+          const plan = [
+            {
+              "v": "0.14.5",
+              "at": "2026-12-29T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.14.5-win-x64.zip": "sha256:1ec04f3568d4cb0be71f3705b0004f390384ba14aa3380392be46d14ed2210a6",
+                "update.json": "sha256:447fc3ec177158493c0f0fc4fe07a893295a75b5e4cb9789a775aa131e1f2caf",
+                "update.json.sig": "sha256:bea3b5eeca653518fca3818f0f97885a014266b0bf4228d4cfa43932986140a9"
+              }
+            },
+            {
+              "v": "0.15.0",
+              "at": "2027-01-01T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.15.0-win-x64.zip": "sha256:ed9f376e48fcce845e4a69cbc21d22442f48bc0cf484c0aa68cdc18b4dd4fff2",
+                "update.json": "sha256:c00256f68608f62afa4aff93ef8c2c1669512d454bc51527abc75e53bedd14bf",
+                "update.json.sig": "sha256:cd1f29da282080348e1cae40cdd9dc3ae466002aa60343e086ad839b3e2023c0"
+              }
+            },
+            {
+              "v": "0.16.0",
+              "at": "2027-01-04T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.16.0-win-x64.zip": "sha256:0ad9b6ecf6d2f4469400b9ab19d3a8a2a4763cfb62168e76ef75c6f9fcf66748",
+                "update.json": "sha256:705078e47295a35260ed7d612bba6c4e2f59213e02dce2898cd8306c9ccee8b7",
+                "update.json.sig": "sha256:97db52887805773708e3022b5cd06f3cfb60246827513cf821dbe104605b526a"
+              }
+            },
+            {
+              "v": "0.17.0",
+              "at": "2027-01-07T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.17.0-win-x64.zip": "sha256:1c8ca98afb75a2d0671ed1097bb4dc97d3d338eb6b1c1dfded1a5435481e9aa1",
+                "update.json": "sha256:dfb7de2c3806e1b8c87a38ae23217a313d63b7868f6446624da7cadca8280b91",
+                "update.json.sig": "sha256:3379c0d60b44c22b5838ba708bf0c8e1a94b62605571a81ca139ca41f75f92b5"
+              }
+            },
+            {
+              "v": "0.18.0",
+              "at": "2027-01-10T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.18.0-win-x64.zip": "sha256:6e26cd6ec15545765877e5c0c988dc2a378751455655d2fd2b98e5d20c88d409",
+                "update.json": "sha256:8ad43ce1e487b168671ca7099149d7ac7e6951669ce4716ad974ffd25bfba6aa",
+                "update.json.sig": "sha256:9ab847132d6cd99c6de93326d3bf8195797b0369ad1e033b80993ca74493ddf6"
+              }
+            }
+          ]
+          const repo = 'ddwchy/BabelPipe-Releases'
+          const base = 'https://api.github.com/repos/' + repo + '/releases'
+          const tag = row => 'v' + row.v
+          const slot = now => plan.findIndex(r => now >= Date.parse(r.at)-900000 && now < Date.parse(r.at)+14400000)
+          async function api(path, change) {
+            const r = await fetch(base+path, {
+              method: change ? 'PATCH' : 'GET', redirect: 'error',
+              headers: {Authorization:'Bearer '+process.env.GH_TOKEN, 'Content-Type':'application/json'},
+              body: change && JSON.stringify(change), signal: AbortSignal.timeout(60000)
+            })
+            assert(r.ok, 'GitHub API '+r.status+' '+path)
+            return r.json()
+          }
+          function check(row, releases) {
+            const found = releases.filter(r => r.tag_name === tag(row))
+            assert.equal(found.length, 1, 'Missing or duplicate '+row.v)
+            const r = found[0]
+            assert(!r.prerelease && r.name === 'BabelPipe '+row.v && r.assets.length === 3)
+            for(const [name, digest] of Object.entries(row.assets)){
+              const file = r.assets.find(f => f.name === name)
+              assert(file && file.state === 'uploaded' && file.digest === digest, 'Invalid '+name)
+            }
+            console.log(tag(row), r.draft ? 'draft' : 'published', '3 digests verified')
+            return r
+          }
+          async function download(row) {
+            for(const [name, digest] of Object.entries(row.assets)){
+              const r = await fetch('https://github.com/'+repo+'/releases/latest/download/'+name,
+                {signal:AbortSignal.timeout(240000)})
+              assert(r.ok, name+' HTTP '+r.status)
+              const h = crypto.createHash('sha256')
+              for await (const b of r.body) h.update(b)
+              assert.equal('sha256:'+h.digest('hex'), digest, name)
+              console.log('Public download verified', name)
+            }
+          }
+          async function main(){
+            assert.equal(process.env.GITHUB_REPOSITORY,repo)
+            assert.equal(process.env.GITHUB_REF,'refs/heads/main')
+            const i = slot(Date.now())
+            if(process.env.GITHUB_EVENT_NAME !== 'schedule'){
+              const all = await api('?per_page=100')
+              plan.forEach(row=>check(row,all))
+              console.log('Read-only preflight, latest:',(await api('/latest')).tag_name)
+              return
+            }
+            if(i < 0) return
+            const row = plan[i], due = Date.parse(row.at)
+            while(Date.now() < due) await wait(Math.min(30000,due-Date.now()))
+            const all = await api('?per_page=100')
+            const current = check(row,all)
+            const previous = i ? tag(plan[i-1]) : 'v0.14.4'
+            const latest = (await api('/latest')).tag_name
+            if(current.draft){
+              assert.equal(latest,previous,'Unexpected latest, stopping')
+              for(const earlier of plan.slice(0,i)) assert(!check(earlier,all).draft)
+              if(i) await download(plan[i-1])
+              assert.equal((await api('/latest')).tag_name, previous)
+              assert(check(row,[await api('/'+current.id)]).draft)
+              assert(Date.now() >= due && slot(Date.now()) === i)
+              const done = await api('/'+current.id,{draft:false,make_latest:'true'})
+              assert(!done.draft && done.tag_name === tag(row))
+            } else assert.equal(latest,tag(row))
+            for(let n=0;n<5;n++){
+              try{
+                assert.equal((await api('/latest')).tag_name,tag(row))
+                await download(row)
+                return
+              }catch(err){if(n===4) throw err; await wait(20000)}
+            }
+          }
+          main().catch(e=>{console.error(e.message); process.exitCode=1})
+          NODE
