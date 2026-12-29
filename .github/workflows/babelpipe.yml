@@ -16,6 +16,7 @@ on:
           - v0.17.0
           - v0.18.0
           - v0.19.0
+          - v0.20.0
   schedule:
     # Beijing 07:45 warmup, 08:00 and 08:37 retries. Absolute dates checked below.
     - cron: '45 23 28,31 12 *'
@@ -25,6 +26,11 @@ on:
     # Off-peak retries during the original window, then a read-only missed-release check.
     - cron: '17,47 1-3 1,4,7,10,13 1 *'
     - cron: '17 4 1,4,7,10,13 1 *'
+    # Beijing 16 January 2027 at 08:00. The last expression is audit-only.
+    - cron: '45 23 15 1 *'
+    - cron: '0,37 0 16 1 *'
+    - cron: '17,47 1-3 16 1 *'
+    - cron: '17 4 16 1 *'
 permissions: {}
 jobs:
   wait:
@@ -32,7 +38,7 @@ jobs:
       github.repository == 'ddwchy/BabelPipe-Releases' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
-      contains(fromJSON('["probe","v0.15.0","v0.16.0","v0.17.0","v0.18.0","v0.19.0"]'), inputs.timer)
+      contains(fromJSON('["probe","v0.15.0","v0.16.0","v0.17.0","v0.18.0","v0.19.0","v0.20.0"]'), inputs.timer)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     # The read-only probe uses the first environment before it is armed.
@@ -124,9 +130,18 @@ jobs:
                 "update.json": "sha256:2baee09119f345306839397b3c695603be692c1cae51925650bc91fe77873a3d",
                 "update.json.sig": "sha256:40b18262ef8512582b50a0360d72f604f1bf753a9731a7dd411cc8440f5bb604"
               }
+            },
+            {
+              "v": "0.20.0",
+              "at": "2027-01-16T00:00:00.000Z",
+              "assets": {
+                "BabelPipe-0.20.0-win-x64.zip": "sha256:7aa633d13abbbb258b17b740b9fb3c6cc40338592d1d82f4bbb2436776c6c00d",
+                "update.json": "sha256:e2f5feb4998962a9bba015069b3c1c7edf8027c5ae63781d57a16beac7cb87e5",
+                "update.json.sig": "sha256:26fac96c6a7e596d866b9ba1dfb0e34837ec9af08afe139d0d1e060b9053c6b0"
+              }
             }
           ]
-          const ids = [500782824,500798092,500790307,500790286,500790291,500923634]
+          const ids = [500782824,500798092,500790307,500790286,500790291,500923634,501986091]
           const publicKey = crypto.createPublicKey({
             key: Buffer.from('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExStjDsfVTodn4fHI2s+3CNiP3pkT+IipAEkgJqS5yFwdXr4CULWv3p9W/OMOfRn6rnDgWs6YhE3rw08dFIXoSw==','base64'),
             type:'spki',format:'der'
@@ -200,9 +215,10 @@ jobs:
             const timer = process.env.BP_TIMER || 'preflight'
             assert(event==='schedule' || event==='workflow_dispatch')
             const cron=process.env.BP_SCHEDULE
-            const missedCheck=cron==='17 4 1,4,7,10,13 1 *'
+            const missedCheck=cron==='17 4 1,4,7,10,13 1 *' || cron==='17 4 16 1 *'
             const knownCalendar=['45 23 28,31 12 *','45 23 3,6,9,12 1 *','0,37 0 29 12 *',
-              '0,37 0 1,4,7,10,13 1 *','17,47 1-3 1,4,7,10,13 1 *']
+              '0,37 0 1,4,7,10,13 1 *','17,47 1-3 1,4,7,10,13 1 *',
+              '45 23 15 1 *','0,37 0 16 1 *','17,47 1-3 16 1 *']
             const readOnly=process.env.GITHUB_RUN_ATTEMPT!=='1' ||
               (event==='workflow_dispatch' ? timer==='preflight'||timer==='probe' : !knownCalendar.includes(cron))
             if(readOnly && !(event==='schedule' && missedCheck)){
