@@ -1,25 +1,67 @@
 name: BabelPipe scheduled releases
+run-name: BabelPipe ${{ github.event_name == 'schedule' && 'calendar' || inputs.timer || 'preflight' }}
 on:
   workflow_dispatch:
+    inputs:
+      timer:
+        description: 'Default is read-only. Only the owner may arm a reserved release slot.'
+        type: choice
+        required: false
+        default: preflight
+        options:
+          - preflight
+          - probe
+          - v0.15.0
+          - v0.16.0
+          - v0.17.0
+          - v0.18.0
+          - v0.19.0
   schedule:
     # Beijing 07:45 warmup, 08:00 and 08:37 retries. Absolute dates checked below.
     - cron: '45 23 28,31 12 *'
     - cron: '45 23 3,6,9,12 1 *'
     - cron: '0,37 0 29 12 *'
     - cron: '0,37 0 1,4,7,10,13 1 *'
-permissions:
-  contents: write
-concurrency:
-  group: babelpipe-release
-  cancel-in-progress: false
+    # Off-peak retries during the original window, then a read-only missed-release check.
+    - cron: '17,47 1-3 1,4,7,10,13 1 *'
+    - cron: '17 4 1,4,7,10,13 1 *'
+permissions: {}
 jobs:
+  wait:
+    if: >-
+      github.repository == 'ddwchy/BabelPipe-Releases' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      contains(fromJSON('["probe","v0.15.0","v0.16.0","v0.17.0","v0.18.0","v0.19.0"]'), inputs.timer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # The read-only probe uses the first environment before it is armed.
+    environment:
+      name: bp-release-202701-${{ inputs.timer == 'probe' && 'v0.15.0' || inputs.timer }}
+      deployment: false
+    steps:
+      - name: Confirm the environment timer has released this job
+        run: date -u
   publish:
-    if: github.repository == 'ddwchy/BabelPipe-Releases' && github.ref == 'refs/heads/main'
+    needs: wait
+    if: >-
+      ${{ !cancelled() && github.repository == 'ddwchy/BabelPipe-Releases' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' &&
+        (inputs.timer == '' || inputs.timer == 'preflight' || needs.wait.result == 'success'))) }}
+    permissions:
+      contents: write
+    # Waiting jobs must not occupy the publisher lock or block one another.
+    concurrency:
+      group: babelpipe-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - name: Check exact assets and release only the scheduled draft
         env:
+          BP_TIMER: ${{ inputs.timer }}
+          BP_WAIT_RESULT: ${{ needs.wait.result }}
           GH_TOKEN: ${{ github.token }}
         run: |
           node <<'NODE'
@@ -82,6 +124,11 @@ jobs:
               }
             }
           ]
+          const ids = [500782824,500798092,500790307,500790286,500790291,500923634]
+          const publicKey = crypto.createPublicKey({
+            key: Buffer.from('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExStjDsfVTodn4fHI2s+3CNiP3pkT+IipAEkgJqS5yFwdXr4CULWv3p9W/OMOfRn6rnDgWs6YhE3rw08dFIXoSw==','base64'),
+            type:'spki',format:'der'
+          })
           const repo = 'ddwchy/BabelPipe-Releases'
           const base = 'https://api.github.com/repos/' + repo + '/releases'
           const tag = row => 'v' + row.v
@@ -99,6 +146,7 @@ jobs:
             const found = releases.filter(r => r.tag_name === tag(row))
             assert.equal(found.length, 1, 'Missing or duplicate '+row.v)
             const r = found[0]
+            assert.equal(r.id, ids[plan.indexOf(row)], 'Unexpected release ID')
             assert(!r.prerelease && r.name === 'BabelPipe '+row.v && r.assets.length === 3)
             for(const [name, digest] of Object.entries(row.assets)){
               const file = r.assets.find(f => f.name === name)
@@ -107,28 +155,75 @@ jobs:
             console.log(tag(row), r.draft ? 'draft' : 'published', '3 digests verified')
             return r
           }
+          function verifyManifest(row, files, size) {
+            const manifest = files['update.json']
+            const signature = Buffer.from(files['update.json.sig'].toString('ascii').trim(),'base64')
+            assert(crypto.verify('sha256',manifest,{key:publicKey,dsaEncoding:'ieee-p1363'},signature),'Bad update signature')
+            const m = JSON.parse(manifest)
+            assert.equal(m.version,row.v)
+            assert.equal(m.size,size)
+            assert.equal('sha256:'+m.sha256.toLowerCase(),row.assets['BabelPipe-'+row.v+'-win-x64.zip'])
+          }
           async function download(row) {
+            const files = {}
+            let size = 0
             for(const [name, digest] of Object.entries(row.assets)){
               const r = await fetch('https://github.com/'+repo+'/releases/latest/download/'+name,
                 {signal:AbortSignal.timeout(240000)})
               assert(r.ok, name+' HTTP '+r.status)
               const h = crypto.createHash('sha256')
-              for await (const b of r.body) h.update(b)
+              if(name.endsWith('.zip')){
+                for await (const b of r.body){ h.update(b); size+=b.length }
+              }else{
+                const chunks = []
+                let n = 0
+                for await (const b of r.body){
+                  n+=b.length
+                  assert(n<=32768,'Oversize manifest')
+                  chunks.push(b)
+                  h.update(b)
+                }
+                files[name]=Buffer.concat(chunks)
+              }
               assert.equal('sha256:'+h.digest('hex'), digest, name)
               console.log('Public download verified', name)
             }
+            verifyManifest(row,files,size)
           }
           async function main(){
             assert.equal(process.env.GITHUB_REPOSITORY,repo)
             assert.equal(process.env.GITHUB_REF,'refs/heads/main')
             const i = slot(Date.now())
-            if(process.env.GITHUB_EVENT_NAME !== 'schedule'){
+            const event = process.env.GITHUB_EVENT_NAME
+            const timer = process.env.BP_TIMER || 'preflight'
+            assert(event==='schedule' || event==='workflow_dispatch')
+            if(event==='workflow_dispatch' && (timer==='preflight' || timer==='probe')){
               const all = await api('?per_page=100')
               plan.forEach(row=>check(row,all))
               console.log('Read-only preflight, latest:',(await api('/latest')).tag_name)
               return
             }
-            if(i < 0) return
+            if(event==='workflow_dispatch'){
+              assert.equal(process.env.GITHUB_ACTOR,'ddwchy')
+              assert.equal(process.env.GITHUB_TRIGGERING_ACTOR,'ddwchy')
+              assert.equal(process.env.BP_WAIT_RESULT,'success')
+              assert(i>0 && timer===tag(plan[i]),'Timer outside its own release window. No publication.')
+            }
+            if(i<0){
+              const expired=plan.filter(r=>{
+                const elapsed=Date.now()-Date.parse(r.at)
+                return elapsed>=14400000 && elapsed<86400000
+              })
+              if(expired.length){
+                const all=await api('?per_page=100')
+                for(const row of expired){
+                  assert(!check(row,all).draft,'Missed release '+tag(row)+'. Owner intervention required.')
+                  assert.equal((await api('/latest')).tag_name,tag(row))
+                }
+              }
+              console.log('Outside the publishing window. No publication.')
+              return
+            }
             const row = plan[i], due = Date.parse(row.at)
             while(Date.now() < due) await wait(Math.min(30000,due-Date.now()))
             const all = await api('?per_page=100')
@@ -153,5 +248,5 @@ jobs:
               }catch(err){if(n===4) throw err; await wait(20000)}
             }
           }
-          main().catch(e=>{console.error(e.message); process.exitCode=1})
+          main().catch(e=>{console.error('::error::'+e.message); process.exitCode=1})
           NODE
